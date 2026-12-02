@@ -1,4 +1,5 @@
-const { add, subtract, multiply, divide } = require('../calculator');
+const { spawnSync } = require('child_process');
+const { add, subtract, multiply, divide, modulo, power, sqrt } = require('../calculator');
 
 describe('addition', () => {
   test('2 + 3 = 5', () => expect(add(2, 3)).toBe(5));
@@ -32,5 +33,63 @@ describe('division', () => {
   });
   test('zero dividido por zero lança erro', () => {
     expect(() => divide(0, 0)).toThrow();
+  });
+});
+
+describe('modulo', () => {
+  test('10 % 3 = 1', () => expect(modulo(10, 3)).toBe(1));
+  test('número negativo', () => expect(modulo(-10, 3)).toBe(-1));
+  test('módulo por zero lança erro', () => {
+    expect(() => modulo(10, 0)).toThrow('Módulo por zero não é permitido.');
+    expect(() => modulo(0, -0)).toThrow();
+  });
+});
+
+describe('exponentiation', () => {
+  test('2 elevado a 3 = 8', () => expect(power(2, 3)).toBe(8));
+  test('expoente negativo', () => expect(power(2, -2)).toBe(0.25));
+  test('base negativa com expoente inteiro', () => expect(power(-2, 3)).toBe(-8));
+  test('base negativa com expoente fracionário lança erro', () => {
+    expect(() => power(-2, 0.5)).toThrow('Potência não possui resultado real.');
+  });
+  test('zero elevado a expoente negativo lança erro', () => {
+    expect(() => power(0, -1)).toThrow();
+  });
+});
+
+describe('square root', () => {
+  test('raiz de 9 = 3', () => expect(sqrt(9)).toBe(3));
+  test('raiz de zero', () => expect(sqrt(0)).toBe(0));
+  test('raiz de número negativo lança erro', () => {
+    expect(() => sqrt(-1)).toThrow('Raiz quadrada de número negativo não é permitida.');
+  });
+});
+
+describe('CLI', () => {
+  function run(...args) {
+    return spawnSync(process.execPath, [require.resolve('../calculator'), ...args], { encoding: 'utf8' });
+  }
+
+  test.each([
+    [['mod', '10', '3'], '1'],
+    [['pow', '2', '3'], '8'],
+    [['sqrt', '9'], '3'],
+    [['add', '2', '3'], '5'],
+  ])('%s retorna %s', (args, expected) => {
+    const result = run(...args);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(expected);
+  });
+
+  test.each([
+    ['mod', '10', '0'],
+    ['pow', '-2', '0.5'],
+    ['sqrt', '-1'],
+    ['sqrt'],
+    ['pow', '2'],
+  ])('%s com entrada inválida falha', (...args) => {
+    const result = run(...args);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBeTruthy();
   });
 });
