@@ -1,4 +1,5 @@
-const { add, subtract, multiply, divide } = require('../calculator');
+const { spawnSync } = require('node:child_process');
+const { add, subtract, multiply, divide, modulo, power, squareRoot } = require('../calculator');
 
 describe('addition', () => {
   test('2 + 3 = 5', () => expect(add(2, 3)).toBe(5));
@@ -29,6 +30,65 @@ describe('division', () => {
   test('números negativos', () => expect(divide(-10, 2)).toBe(-5));
   test('divisão por zero lança erro', () => {
     expect(() => divide(1, 0)).toThrow('Divisão por zero não é permitida.');
+  });
+
+  describe('modulo', () => {
+    test('resto da divisão', () => expect(modulo(10, 3)).toBe(1));
+    test('dividendo negativo', () => expect(modulo(-10, 3)).toBe(-1));
+    test('divisor zero lança erro', () => {
+      expect(() => modulo(10, 0)).toThrow('Módulo por zero não é permitido.');
+    });
+  });
+
+  describe('power', () => {
+    test('expoente positivo', () => expect(power(2, 3)).toBe(8));
+    test('expoente zero', () => expect(power(2, 0)).toBe(1));
+    test('expoente negativo', () => expect(power(2, -2)).toBe(0.25));
+    test('base negativa e expoente inteiro', () => expect(power(-2, 3)).toBe(-8));
+    test('zero elevado a expoente negativo lança erro', () => {
+      expect(() => power(0, -1)).toThrow();
+    });
+    test('base negativa e expoente fracionário lança erro', () => {
+      expect(() => power(-2, 0.5)).toThrow();
+    });
+  });
+
+  describe('square root', () => {
+    test('raiz exata', () => expect(squareRoot(9)).toBe(3));
+    test('raiz decimal', () => expect(squareRoot(2)).toBeCloseTo(Math.SQRT2));
+    test('raiz de zero', () => expect(squareRoot(0)).toBe(0));
+    test('número negativo lança erro', () => {
+      expect(() => squareRoot(-1)).toThrow('Raiz quadrada de número negativo não é permitida.');
+    });
+  });
+
+  describe('CLI', () => {
+    const run = (...args) => spawnSync(process.execPath, [require.resolve('../calculator'), ...args], { encoding: 'utf8' });
+
+    test.each([
+      [['mod', '10', '3'], '1'],
+      [['power', '2', '3'], '8'],
+      [['sqrt', '9'], '3'],
+      [['squareRoot', '9'], '3'],
+      [['add', '2', '3'], '5'],
+    ])('%s retorna %s', (args, expected) => {
+      const result = run(...args);
+      expect(result.status).toBe(0);
+      expect(result.stdout.trim()).toBe(expected);
+    });
+
+    test.each([
+      ['mod', '10', '0'],
+      ['power', '0', '-1'],
+      ['power', '-2', '0.5'],
+      ['sqrt', '-1'],
+      ['add', '2'],
+      ['sqrt'],
+    ])('%s rejeita argumentos inválidos', (...args) => {
+      const result = run(...args);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/Erro:|Uso:/);
+    });
   });
   test('zero dividido por zero lança erro', () => {
     expect(() => divide(0, 0)).toThrow();
